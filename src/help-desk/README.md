@@ -1,24 +1,29 @@
-# Help Desk
+# Help Desk — Offline Local Fork
 
-**Live app:** [help.puter.com](https://help.puter.com/)
+This branch converts the original Puter-based Help Desk into a locally hosted application with local user accounts, PostgreSQL storage and local attachment storage. The original upstream architecture is retained in parts of the source tree for reference, but the standalone startup path no longer requires the Puter SDK.
 
-An open-source help desk for answering customer requests as a team: a shared ticket inbox, a help center where customers find answers and send requests, macros, automations, service level targets and reports. It is an open-source alternative to Zendesk, Freshdesk and Intercom, and it runs on [Puter](https://puter.com), so every help desk's data lives in its owner's own Puter account.
+**Offline/Docker setup:** see [OFFLINE-LOCAL.md](./OFFLINE-LOCAL.md).
 
-> Help Desk is in early alpha. Expect changes, and do not rely on it for real customer support yet.
+The Docker image requires an initial build with the required base images and npm packages available. After the image has been built, normal operation does not require internet access.
+
+> This conversion is in progress. Do not use it for production support until the build, authentication, permissions, persistence, backup and restore tests have been completed.
 
 ## Features
 
 - **Tickets**: statuses (new, open, pending, on hold, solved, closed), priorities, types, groups and assignees, followers, CCs, tags and custom fields. Public replies and internal notes in a rich text composer with attachments. Merge, spam and trash with undo. Problem and incident linking. Every change is recorded in an event trail.
 - **Workspace**: ticket tabs, Home with your work, Views with live counts, sorting, grouping, bulk edits and Play mode, global search with `field:value` filters, and in-app notifications for assignments, customer replies and mentions.
-- **Collaboration**: invite agents with a link, administrator and agent roles, groups, presence ("is viewing", "is typing") on tickets, and live updates from the change feed.
+- **Collaboration**: create local accounts and invite agents with a link, administrator and agent roles, groups, presence ("is viewing", "is typing") on tickets, and live updates from the change feed.
 - **Customers and organizations**: profiles, notes, time zones, CSV import and export, and organizations matched by email domain.
 - **Help center**: a public, branded site with knowledge base articles, search, article feedback, a request form, "My requests", replies, solving and satisfaction ratings.
-- **Automation**: macros, triggers (with email notifications to requesters), views, ticket fields, service level targets, and auto-close of solved tickets.
+- **Automation**: macros, triggers (email delivery currently disabled in the offline build), views, ticket fields, service level targets, and auto-close of solved tickets.
 - **Reports**: created and solved trends, backlog, first reply and resolution times, satisfaction, SLA achievement, busiest hours, agents and tags.
-- **Writing assistant**: optional AI summaries and reply drafting through Puter AI, run on the agent's own account and only on request.
+- **Writing assistant**: AI summaries and reply drafting are disabled in the offline build; a local AI integration can be added later.
 - **Everywhere**: light, dark and system themes, keyboard shortcuts (press `?`), responsive layouts for desktop, tablet and phone, and careful accessibility.
 
-## How it works
+## Original upstream architecture (reference only)
+
+The following section describes the original Puter-based design. The local fork instead uses a Node.js HTTP server, PostgreSQL and persistent local file storage as described in [OFFLINE-LOCAL.md](./OFFLINE-LOCAL.md).
+
 
 ```
  agents (browser)                     customers (browser)
