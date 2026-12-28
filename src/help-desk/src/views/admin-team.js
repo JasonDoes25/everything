@@ -39,8 +39,9 @@ export function renderTeam(container) {
   const membersEl = h('div');
   const invitesEl = h('div');
   const suggestEl = h('div');
+  const accountsEl = h('div');
   const inviteBtn = h('button.btn.btn-primary', { type: 'button', disabled: false, onclick: () => inviteDialog() }, icon('user-plus', { size: 15 }), 'Invite agent');
-  container.append(sectionHead('Team', 'The agents who answer requests, and what each of them can do.', inviteBtn), accessEl, membersEl, invitesEl, suggestEl);
+  container.append(sectionHead('Team', 'The agents who answer requests, and what each of them can do.', inviteBtn), accessEl, membersEl, invitesEl, suggestEl, accountsEl);
 
   let invites = [];
 
@@ -48,6 +49,65 @@ export function renderTeam(container) {
     clear(accessEl);
     if (local) accessEl.append(callout('success', 'server', h('strong', 'Local server is active. '), 'Team members can access this Help Desk on the same network. Create local accounts and send them an invitation link.'));
     else if (isOwner) serverHealth(accessEl);
+  }
+
+  /* Local application accounts (system administrators only). */
+  async function loadAccounts() {
+    clear(accountsEl);
+    if (app.user?.role !== 'admin') return;
+    try {
+      const result = await request(LOCAL, 'GET', '/api/auth/users');
+      const rows = (result.users || []).map((u) => h('li.invite',
+        h('div.grow', h('strong', u.name), h('div.invite-meta', `@${u.username} · ${u.email} · ${u.role}`)),
+        h('span.state', u.active ? 'Active' : 'Disabled')));
+      const create = h('button.btn.btn-primary.btn-sm', { type: 'button', onclick: () => createLocalAccount() }, icon('user-plus', { size: 14 }), 'Create account');
+      accountsEl.append(panel('Local accounts', 'Accounts are managed by the local Help Desk administrator. Create an account first, then invite that person to this help desk.', rows.length ? h('ul.invite-list', rows) : h('p.muted', 'No local accounts found.'), create));
+    } catch (error) {
+      accountsEl.append(panel('Local accounts', null, h('p.muted', error?.status === 403 ? 'Only the local system administrator can create or view accounts.' : error.message)));
+    }
+  }
+
+  function createLocalAccount() {
+    const nameId = uid('local-name');
+    const emailId = uid('local-email');
+    const usernameId = uid('local-username');
+    const passwordId = uid('local-password');
+    const name = h(`input#${nameId}.input`, { required: true, maxlength: 80, placeholder: 'Full name' });
+    const email = h(`input#${emailId}.input`, { required: true, type: 'email', placeholder: 'Email address' });
+    const username = h(`input#${usernameId}.input`, { required: true, minlength: 3, maxlength: 40, placeholder: 'Username' });
+    const password = h(`input#${passwordId}.input`, { required: true, type: 'password', minlength: 12, placeholder: 'Temporary password (12+ characters)' });
+    const role = h('select.input', h('option', { value: 'agent' }, 'Agent'), h('option', { value: 'admin' }, 'Administrator'));
+    const err = h('p.field-error', { role: 'alert' });
+    const dlg = openDialog({
+      title: 'Create local account',
+      description: 'The user will sign in with this username and temporary password. Share the credentials securely.',
+      body: h('div.stack',
+        h('div.field', h('label.field-label', { for: nameId }, 'Full name'), name),
+        h('div.field', h('label.field-label', { for: emailId }, 'Email address'), email),
+        h('div.field', h('label.field-label', { for: usernameId }, 'Username'), username),
+        h('div.field', h('label.field-label', { for: passwordId }, 'Temporary password'), password),
+        h('div.field', h('label.field-label', 'Application role'), role),
+        err),
+      actions: [
+        { label: 'Cancel' },
+        { label: 'Create account', primary: true, run: async () => {
+          err.textContent = '';
+          try {
+            await request(LOCAL, 'POST', '/api/auth/users', { body: {
+              name: name.value.trim(), email: email.value.trim(), username: username.value.trim(),
+              password: password.value, role: role.value,
+            }});
+            toast(`Local account @${username.value.trim()} created.`, { kind: 'success' });
+            await loadAccounts();
+            return true;
+          } catch (error) {
+            err.textContent = error?.message || 'Could not create the account.';
+            return false;
+          }
+        }},
+      ],
+    });
+    name.focus();
   }
 
   /* Members */
@@ -358,6 +418,7 @@ export function renderTeam(container) {
   invitesEl.append(panel('Pending invitations', null, h('div.admin-loading', spinner('Loading invitations'))));
   loadInvites();
   if (!local) loadSuggestions();
+  if (app.user?.role === 'admin') loadAccounts();
   return () => app.replica.removeEventListener('change', onChange);
 }
 
