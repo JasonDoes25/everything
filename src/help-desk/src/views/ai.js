@@ -18,7 +18,7 @@ function textOf(res) {
 
 async function ask(system, user) {
   const p = sdk();
-  if (!p?.ai?.chat) throw new Error('AI is not available here');
+  if (!p?.ai?.chat) throw new Error('The AI writing assistant is disabled in the offline build.');
   const res = await p.ai.chat([
     { role: 'system', content: system },
     { role: 'user', content: user },
