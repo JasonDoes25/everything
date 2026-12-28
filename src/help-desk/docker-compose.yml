@@ -1,0 +1,35 @@
+services:
+  helpdesk-db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: helpdesk
+      POSTGRES_USER: helpdesk
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-this-password}
+    volumes:
+      - helpdesk-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U helpdesk -d helpdesk"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  helpdesk:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      helpdesk-db:
+        condition: service_healthy
+    environment:
+      PORT: 3000
+      HOST: 0.0.0.0
+      DATA_DIR: /app/data
+      DATABASE_URL: postgres://helpdesk:${POSTGRES_PASSWORD:-change-this-password}@helpdesk-db:5432/helpdesk
+    ports:
+      - "${HELPDESK_PORT:-3000}:3000"
+    volumes:
+      - helpdesk-files:/app/data
+
+volumes:
+  helpdesk-postgres:
+  helpdesk-files:
