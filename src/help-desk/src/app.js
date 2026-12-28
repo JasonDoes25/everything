@@ -213,7 +213,7 @@ class App extends EventTarget {
 
   helpCenterUrl() {
     const meta = this.replica?.meta;
-    if (!meta?.portal?.enabled || this.server === LOCAL) return null;
+    if (!meta?.portal?.enabled) return null;
     return `${appBaseUrl()}#/help/${this.server}/${this.api.desk}`;
   }
 }
