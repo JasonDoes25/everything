@@ -479,7 +479,7 @@ export function mountPortal(root, route) {
     const ids = { name: uid('n'), email: uid('e'), subject: uid('s'), desc: uid('d') };
     const errs = {};
     const errEl = (k) => (errs[k] = h('p.field-error', { id: `${ids[k] || k}-err`, role: 'alert' }));
-    const name = h(`input#${ids.name}.input`, { autocomplete: 'name', maxlength: 120, value: me.name || '' });
+    const name = h(`input#${ids.name}.input`, { autocomplete: 'name', maxlength: 120, value: me.name || user?.name || '' });
     const email = h(`input#${ids.email}.input`, { type: 'email', autocomplete: 'email', maxlength: 254, required: true, value: me.email || user?.email || '', 'aria-describedby': `${ids.email}-err` });
     const subject = h(`input#${ids.subject}.input`, { maxlength: LIMITS.subject, required: true, 'aria-describedby': `${ids.subject}-err` });
     const desc = h(`textarea#${ids.desc}.textarea`, { rows: 7, required: true, maxlength: 20000, 'aria-describedby': `${ids.desc}-hint ${ids.desc}-err` });
