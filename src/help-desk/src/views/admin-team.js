@@ -39,14 +39,14 @@ export function renderTeam(container) {
   const membersEl = h('div');
   const invitesEl = h('div');
   const suggestEl = h('div');
-  const inviteBtn = h('button.btn.btn-primary', { type: 'button', disabled: local, onclick: () => inviteDialog() }, icon('user-plus', { size: 15 }), 'Invite agent');
+  const inviteBtn = h('button.btn.btn-primary', { type: 'button', disabled: false, onclick: () => inviteDialog() }, icon('user-plus', { size: 15 }), 'Invite agent');
   container.append(sectionHead('Team', 'The agents who answer requests, and what each of them can do.', inviteBtn), accessEl, membersEl, invitesEl, suggestEl);
 
   let invites = [];
 
   function paintAccess() {
     clear(accessEl);
-    if (local) accessEl.append(onlinePanel());
+    if (local) accessEl.append(callout('success', 'server', h('strong', 'Local server is active. '), 'Team members can access this Help Desk on the same network. Create local accounts and send them an invitation link.'));
     else if (isOwner) serverHealth(accessEl);
   }
 
@@ -144,7 +144,6 @@ export function renderTeam(container) {
 
   /* Invitations */
   async function loadInvites() {
-    if (local) return;
     try {
       const res = await app.api.get('/invites');
       invites = (res.invites || []).sort((a, b) => b.at - a.at);
@@ -156,7 +155,6 @@ export function renderTeam(container) {
 
   function paintInvites() {
     clear(invitesEl);
-    if (local) return;
     const body = invites.length
       ? h('ul.invite-list', invites.map((inv) => h('li.invite',
           h('span.invite-icon', icon('mail', { size: 16 })),
@@ -189,7 +187,7 @@ export function renderTeam(container) {
     let created = null;
     const dlg = openDialog({
       title: 'Invite an agent',
-      description: 'Create a single-use link and send it to your teammate. They sign in with Puter and join right away.',
+      description: 'Create a single-use invitation link. Your teammate must have a local Help Desk account before joining.',
       body: h('div.stack', h('div.field', h('label.field-label', { for: noteId }, 'Who is it for?', h('span.subtle', ' (optional)')), note), h('div.field', h('span.field-label', 'Role'), roles), result),
       actions: [
         { label: 'Close' },
@@ -357,11 +355,9 @@ export function renderTeam(container) {
   app.replica.addEventListener('change', onChange);
   paintAccess();
   paintMembers();
-  if (!local) {
-    invitesEl.append(panel('Pending invitations', null, h('div.admin-loading', spinner('Loading invitations'))));
-    loadInvites();
-    loadSuggestions();
-  }
+  invitesEl.append(panel('Pending invitations', null, h('div.admin-loading', spinner('Loading invitations'))));
+  loadInvites();
+  if (!local) loadSuggestions();
   return () => app.replica.removeEventListener('change', onChange);
 }
 
