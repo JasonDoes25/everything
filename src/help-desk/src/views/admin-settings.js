@@ -157,11 +157,10 @@ export function renderHelpCenter(container) {
       const hexId = uid('hex');
       const url = app.helpCenterUrl();
       const status = [];
-      if (local) {
-        status.push(callout('info', 'info',
-          h('strong', 'Turn on team access to publish your help center. '),
-          'Right now this help desk runs only in your account, so customers cannot reach it yet. ',
-          h('button.link-btn', { type: 'button', onclick: () => go('/admin/team') }, 'Go to Team')));
+      if (local && url) {
+        status.push(panel('Local help center address', 'Share this address with users who can reach this server on your network.', copyField(url, { label: 'Help center link', open: true })));
+      } else if (local) {
+        status.push(callout('info', 'server', h('strong', 'Hosted on this local server. '), 'Enable the help center below and save to make it available to users on your network.'));
       } else if (url) {
         status.push(panel('Public address', 'Share this link, or link to it from your website.', copyField(url, { label: 'Help center link', open: true })));
       } else if (!d.enabled) {
@@ -189,8 +188,8 @@ export function renderHelpCenter(container) {
       return [
         ...status,
         panel('Availability', null,
-          settingRow({ label: 'Help center', description: local ? 'Available after you turn on team access.' : 'Customers can browse published articles and send requests.', control: toggle({ checked: d.enabled, label: 'Help center on', disabled: local, onChange: (v) => { d.enabled = v; refresh(); } }) }),
-          settingRow({ label: 'Require sign-in to send requests', description: 'Only people signed in with a Puter account can submit. Articles stay public.', control: toggle({ checked: d.signInRequired, label: 'Require sign-in', onChange: (v) => { d.signInRequired = v; refresh(); } }) })),
+          settingRow({ label: 'Help center', description: 'Customers can browse published articles and send requests.', control: toggle({ checked: d.enabled, label: 'Help center on', onChange: (v) => { d.enabled = v; refresh(); } }) }),
+          settingRow({ label: 'Require sign-in to send requests', description: 'Only people signed in with a local Help Desk account can submit. Articles stay public.', control: toggle({ checked: d.signInRequired, label: 'Require sign-in', onChange: (v) => { d.signInRequired = v; refresh(); } }) })),
         panel('Appearance', null,
           settingRow({ id: titleId, label: 'Title', description: 'The heading customers see.', control: h(`input#${titleId}.input`, { value: d.title, maxlength: 100, oninput: (e) => { d.title = e.target.value; } }) }),
           settingRow({ id: introId, label: 'Welcome text', description: 'One or two sentences under the title.', control: h(`textarea#${introId}.textarea`, { rows: 3, maxlength: 300, oninput: (e) => { d.intro = e.target.value; } }, d.intro) }),
