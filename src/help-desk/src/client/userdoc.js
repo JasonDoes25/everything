@@ -1,45 +1,52 @@
 /**
- * Each user's own record of the help desks they belong to, kept in their
- * own key-value store (`hdu:me`) so it follows them across devices:
- *
- *   desks:  { "<server>/<desk>": { server, desk, name, role, at } }
- *   server: the server this user deployed, if any { name, path, build }
- *   last:   the desk they used most recently
+ * Per-browser list of desks available to the signed-in local account.
+ * The authoritative user, ticket and membership data remains on the server.
  */
-import { sdk } from './puter.js';
-import { USER_DOC_KEY } from '../shared/keys.js';
+const KEY = 'help-desk:user-doc';
 
 export const deskRef = (server, desk) => `${server}/${desk}`;
 
-/** Path-safe key for a desk inside the document. */
-const pathKey = (ref) => `["${ref.replace(/["\\]/g, '\\$&')}"]`;
-
 export async function loadUserDoc() {
-  const doc = (await sdk().kv.get(USER_DOC_KEY)) || {};
-  return { desks: doc.desks || {}, server: doc.server || null, last: doc.last || null, prefs: doc.prefs || {} };
+  try {
+    const doc = JSON.parse(localStorage.getItem(KEY) || '{}');
+    return { desks: doc.desks || {}, server: 'local', last: doc.last || null, prefs: doc.prefs || {} };
+  } catch {
+    return { desks: {}, server: 'local', last: null, prefs: {} };
+  }
+}
+
+async function save(doc) {
+  localStorage.setItem(KEY, JSON.stringify(doc));
 }
 
 export async function rememberDesk(entry) {
-  const ref = deskRef(entry.server, entry.desk);
-  await sdk().kv.update(USER_DOC_KEY, {
-    [`desks.${pathKey(ref)}`]: { server: entry.server, desk: entry.desk, name: entry.name, role: entry.role, at: Date.now() },
-    last: ref,
-  });
+  const doc = await loadUserDoc();
+  const ref = deskRef('local', entry.desk);
+  doc.desks[ref] = { server: 'local', desk: entry.desk, name: entry.name, role: entry.role, at: Date.now() };
+  doc.last = ref;
+  await save(doc);
   return ref;
 }
 
 export async function forgetDesk(ref) {
-  await sdk().kv.remove(USER_DOC_KEY, `desks.${pathKey(ref)}`);
+  const doc = await loadUserDoc();
+  delete doc.desks[ref];
+  if (doc.last === ref) doc.last = Object.keys(doc.desks)[0] || null;
+  await save(doc);
 }
 
 export async function setLast(ref) {
-  await sdk().kv.update(USER_DOC_KEY, { last: ref });
+  const doc = await loadUserDoc();
+  doc.last = ref;
+  await save(doc);
 }
 
-export async function saveServer(server) {
-  await sdk().kv.update(USER_DOC_KEY, { server });
+export async function saveServer() {
+  return 'local';
 }
 
 export async function savePref(name, value) {
-  await sdk().kv.update(USER_DOC_KEY, { [`prefs.${name}`]: value });
+  const doc = await loadUserDoc();
+  doc.prefs[name] = value;
+  await save(doc);
 }
