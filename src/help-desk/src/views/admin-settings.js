@@ -221,10 +221,10 @@ export function renderEmail(container) {
       return [
         inboxPanel(local),
         local
-          ? callout('info', 'info', h('strong', 'Emails start once team access is on. '), 'Sending needs the help desk server. ', h('button.link-btn', { type: 'button', onclick: () => go('/admin/team') }, 'Go to Team'))
+          ? callout('info', 'info', h('strong', 'Email delivery is disabled in this offline build. '), 'SMTP can be configured as a separate local service later. ', h('button.link-btn', { type: 'button', onclick: () => go('/admin/team') }, 'Go to Team'))
           : callout('neutral', 'mail', 'Emails are sent from a Puter address on behalf of your help desk and billed to the owner’s Puter account, which needs a paid plan for sending. Every email links to the request in your help center, where customers can read the conversation and reply.'),
         panel('Notifications', null,
-          settingRow({ label: 'Send email notifications', description: 'When off, triggers that email customers are skipped. Replies still appear in the help center.', control: toggle({ checked: d.enabled, label: 'Send email notifications', onChange: (v) => { d.enabled = v; refresh(); } }) }),
+          settingRow({ label: 'Send email notifications', description: 'When off, triggers that email customers are skipped. Replies still appear in the help center.', control: toggle({ checked: d.enabled, label: 'Send email notifications', disabled: local, onChange: (v) => { d.enabled = v; refresh(); } }) }),
           settingRow({ id: replyId, label: 'Reply-to address', description: 'Where replies to notification emails go. Leave empty to use the owner’s Puter email.', control: h(`input#${replyId}.input`, { type: 'email', value: d.replyTo, placeholder: 'support@yourcompany.com', autocomplete: 'email', oninput: (e) => { d.replyTo = e.target.value; } }) })),
         panel('What gets sent', 'Triggers decide when customers get an email. Edit them to change the wording or timing.',
           triggers.length
@@ -249,6 +249,7 @@ function currentEmail() {
 function inboxPanel(local) {
   const isOwner = app.me?.role === 'owner';
   const e = currentEmail();
+  if (local) return panel('Receive requests by email', 'Email inbox integration is not enabled in the offline-first build.', callout('info', 'info', 'Incoming email and outgoing email notifications are disabled. The application can still create, assign and update tickets locally. SMTP support can be added later.'));
   const body = [];
   const status = h('p.muted.inbox-status', { role: 'status', 'aria-live': 'polite' });
   const sw = toggle({
