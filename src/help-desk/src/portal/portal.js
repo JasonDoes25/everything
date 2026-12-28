@@ -26,7 +26,7 @@ import { onRoute, go, parse } from '../ui/router.js';
 import { sanitizeHtml } from '../shared/html.js';
 import { initials, isEmail, LIMITS } from '../shared/model.js';
 import { PortalApi, PortalError, savedRequests, saveRequest, keyFor, searchArticles } from '../client/portal-api.js';
-import { sdk, isSignedIn, currentUser, signIn } from '../client/puter.js';
+import { isSignedIn, currentUser } from '../client/puter.js';
 
 export const PUBLIC_STATUS = {
   open: { label: 'Open', hint: 'We are working on it' },
@@ -187,7 +187,7 @@ export function mountPortal(root, route) {
       h('span.spacer'),
       h('a', { href: `${location.pathname}${location.search}#/home` }, 'Agent sign in'),
       h('span.subtle', '·'),
-      h('span', 'Powered by ', h('a', { href: 'https://developer.puter.com', target: '_blank', rel: 'noopener' }, 'Puter'))));
+      h('span', 'Powered by Help Desk')));
     paintTheme();
   }
 
@@ -462,28 +462,18 @@ export function mountPortal(root, route) {
     // the desk asks for it, so offer the sign-in instead of a form that
     // cannot be sent.
     if (info.portal?.signInRequired && !isSignedIn()) {
-      const btn = h('button.btn.btn-primary.btn-lg', { type: 'button', disabled: !sdk()?.auth }, 'Sign in with Puter');
-      btn.addEventListener('click', async () => {
-        btn.disabled = true;
-        try {
-          await signIn();
-          if (isSignedIn()) render(parse());
-        } catch {
-          /* closed the sign-in window */
-        }
-        btn.disabled = false;
-      });
+      const btn = h('a.btn.btn-primary.btn-lg', { href: '/#/home' }, 'Open local sign-in');
       out.append(h('div.hc-container.hc-narrow.hc-page',
         crumbs([{ label: 'Help center', href: link() }, { label: 'Submit a request' }]),
         h('h1', 'Submit a request'),
         h('div.hc-card.hc-signin',
-          h('p.hc-lead', 'Sign in with your free Puter account to send a request. Your requests and our replies will then be with you on any device.'),
+          h('p.hc-lead', 'Sign in with your local Help Desk account to send a request.'),
           btn)));
       return;
     }
     const me = readJson(ME_KEY, {});
     let user = null;
-    if (isSignedIn()) user = await currentUser().catch(() => null);
+    try { user = await currentUser({ refresh: true }); } catch { user = null; }
     const ids = { name: uid('n'), email: uid('e'), subject: uid('s'), desc: uid('d') };
     const errs = {};
     const errEl = (k) => (errs[k] = h('p.field-error', { id: `${ids[k] || k}-err`, role: 'alert' }));
