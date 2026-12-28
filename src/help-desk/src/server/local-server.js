@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { createReadStream } from 'node:fs';
 import { createHash, randomBytes, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import fs from 'node:fs/promises';
@@ -8,7 +9,6 @@ import { Pool } from 'pg';
 import { createBackend } from './backend.js';
 import { PostgresKV } from './local-kv.js';
 import { randomId } from '../shared/ids.js';
-import { readBody } from './http.js';
 
 const scrypt = promisify(scryptCallback);
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -306,7 +306,7 @@ async function handle(req, res) {
     const ext = path.extname(target).toLowerCase();
     const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json' };
     res.writeHead(200, { 'Content-Type': types[ext] || 'application/octet-stream' });
-    fs.createReadStream(target).pipe(res);
+    createReadStream(target).pipe(res);
   } catch {
     try {
       const index = await fs.readFile(path.join(dist, 'index.html'));
