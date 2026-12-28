@@ -1,5 +1,3 @@
-import { randomBytes } from 'node:crypto';
-
 function clone(value) {
   return value === undefined ? null : structuredClone(value);
 }
@@ -46,8 +44,8 @@ export class PostgresKV {
     if (typeof pattern !== 'string' || !/^hd:[^:*]+:/.test(pattern)) throw new Error('A listing needs a desk key prefix');
     const op = reverse ? '<' : '>';
     const order = reverse ? 'DESC' : 'ASC';
-    const args = [pattern.replace(/[\\%_]/g, (m) => `\\${m}`) + '%', Date.now()];
-    let where = 'key LIKE $1 ESCAPE \'\\\\\' AND (expires_at IS NULL OR expires_at > $2)';
+    const args = [pattern + '%', Date.now()];
+    let where = 'key LIKE $1 AND (expires_at IS NULL OR expires_at > $2)';
     if (cursor) {
       args.push(cursor);
       where += ` AND key ${op} $3`;
@@ -127,6 +125,7 @@ export class PostgresKV {
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN');
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [key]);
       const { rows } = await client.query('SELECT value FROM helpdesk_kv WHERE key=$1 FOR UPDATE', [key]);
       let value = rows[0]?.value;
       if (amount && typeof amount === 'object' && !Array.isArray(amount)) {
