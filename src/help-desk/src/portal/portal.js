@@ -615,6 +615,7 @@ export function mountPortal(root, route) {
     const rows = new Map();
     for (const r of local) rows.set(r.id, { id: r.id, key: r.key, subject: r.subject, createdAt: r.at, status: null, updatedAt: null, local: true });
     let signedInNote = null;
+    try { await currentUser({ refresh: true }); } catch { /* visitor is not signed in */ }
     if (isSignedIn()) {
       try {
         const res = await api.mine();
