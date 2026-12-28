@@ -28,6 +28,7 @@ const pool = new Pool({
 });
 const kv = new PostgresKV(pool);
 let backend;
+const loginFailures = new Map();
 
 const json = (res, status, body, headers = {}) => {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers });
@@ -116,6 +117,7 @@ async function initDatabase() {
     CREATE INDEX IF NOT EXISTS helpdesk_sessions_expiry_idx ON helpdesk_sessions(expires_at);
   `);
   await kv.init();
+  await pool.query('DELETE FROM helpdesk_sessions WHERE expires_at <= NOW()');
   await fs.mkdir(DATA_ROOT, { recursive: true });
   await fs.mkdir(path.join(DATA_ROOT, 'files'), { recursive: true });
 }
@@ -195,6 +197,12 @@ async function authRoute(req, res, url) {
     }
   }
   if (req.method === 'POST' && url.pathname === '/api/auth/login') {
+    const ip = req.socket.remoteAddress || 'local';
+    const attempt = loginFailures.get(ip);
+    if (attempt && attempt.until > Date.now() && attempt.count >= 8) {
+      return json(res, 429, { error: 'rate_limited', message: 'Too many sign-in attempts. Wait 15 minutes and try again.' });
+    }
+    if (attempt && attempt.until <= Date.now()) loginFailures.delete(ip);
     const bytes = await readRequest(req, JSON_LIMIT);
     if (!bytes) return json(res, 413, { error: 'too_large', message: 'Request is too large' });
     const body = JSON.parse(bytes.toString('utf8') || '{}');
@@ -203,7 +211,17 @@ async function authRoute(req, res, url) {
     const { rows } = await pool.query('SELECT * FROM helpdesk_users WHERE username=$1 AND active=true', [username]);
     const user = rows[0];
     const valid = user ? await verifyPassword(password, user.password_salt, user.password_hash) : false;
-    if (!valid) return json(res, 401, { error: 'invalid_credentials', message: 'Username or password is incorrect.' });
+    if (!valid) {
+      const next = loginFailures.get(ip) || { count: 0, until: Date.now() + 15 * 60 * 1000 };
+      next.count++;
+      if (next.count >= 8) next.until = Date.now() + 15 * 60 * 1000;
+      loginFailures.set(ip, next);
+      return json(res, next.count >= 8 ? 429 : 401, {
+        error: next.count >= 8 ? 'rate_limited' : 'invalid_credentials',
+        message: next.count >= 8 ? 'Too many sign-in attempts. Wait 15 minutes and try again.' : 'Username or password is incorrect.',
+      });
+    }
+    loginFailures.delete(ip);
     const token = await createSession(user);
     return json(res, 200, { user: publicUser(user) }, { 'Set-Cookie': sessionCookie(token) });
   }
@@ -221,6 +239,8 @@ async function authRoute(req, res, url) {
     }
     const creds = await derivePassword(newPassword);
     await pool.query('UPDATE helpdesk_users SET password_salt=$2,password_hash=$3 WHERE id=$1', [user.id, creds.salt, creds.hash]);
+    const currentToken = cookieValue(req.headers.cookie, SESSION_COOKIE);
+    await pool.query('DELETE FROM helpdesk_sessions WHERE user_id=$1 AND token_hash<>$2', [user.id, hashToken(currentToken)]);
     return json(res, 200, { ok: true });
   }
   if (req.method === 'POST' && url.pathname === '/api/auth/logout') {
