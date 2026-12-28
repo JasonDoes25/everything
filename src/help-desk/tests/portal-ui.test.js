@@ -68,7 +68,7 @@ describe('sign-in required', () => {
     info.portal.signInRequired = true;
     await mount('#/help/hd-a/desk111/new', null, info);
     expect(root.querySelector('form.hc-form')).toBeNull();
-    const link = root.querySelector('a.btn-primary');
+    const link = root.querySelector('a[href="/#/home"]');
     expect(link?.textContent).toBe('Open local sign-in');
     expect(link?.getAttribute('href')).toBe('/#/home');
   });
