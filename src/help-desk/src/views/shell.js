@@ -20,7 +20,7 @@ import { watchMailbox } from '../client/mailbox.js';
 import { toast } from '../ui/toast.js';
 import { forgetLocalData } from '../client/cache.js';
 
-export const REPO_URL = 'https://github.com/heyputer/everything';
+export const REPO_URL = 'https://github.com/JasonDoes25/everything';
 
 const VIEWS = {
   home: () => import('./home.js'),
