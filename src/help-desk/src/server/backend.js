@@ -516,7 +516,7 @@ export function createBackend(options) {
     if (!env.fs) fail(501, 'no_files', 'File storage is not available');
     const blob = req.raw;
     if (!blob || typeof blob.size !== 'number') throw new ValidationError('No file was sent', 'file');
-    if (blob.size > LIMITS.attachment) throw new ValidationError('Files can be up to 20 MB', 'file');
+    if (blob.size > LIMITS.attachment) throw new ValidationError('Files can be up to 100 MB', 'file');
     let name = 'file';
     try {
       name = safeName(decodeURIComponent(req.headers?.['x-file-name'] || 'file'));
