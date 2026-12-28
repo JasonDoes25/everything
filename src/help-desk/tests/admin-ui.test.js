@@ -139,7 +139,7 @@ describe('admin sections', () => {
     const el = document.createElement('div');
     document.body.append(el);
     renderHelpCenter(el);
-    expect(el.textContent).toContain('Turn on team access to publish your help center');
+    expect(el.textContent).toContain('Hosted on this local server');
     await noAxeViolations(el);
   });
 
