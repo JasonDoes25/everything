@@ -2,10 +2,10 @@
  * Per-account browser preferences and desk shortcuts. The authoritative user,
  * ticket and membership data remains on the local server.
  */
-import { currentUser } from './puter.js';
+import { cachedUser } from './puter.js';
 
 async function key() {
-  const user = await currentUser();
+  const user = cachedUser();
   return `help-desk:user-doc:${user?.id || user?.uuid || 'guest'}`;
 }
 export const deskRef = (server, desk) => `${server}/${desk}`;
