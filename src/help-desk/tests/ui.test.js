@@ -62,7 +62,7 @@ describe('agent workspace', () => {
     const labels = [...root.querySelectorAll('.rail-item')].map((a) => a.getAttribute('aria-label'));
     expect(labels).toContain('Views');
     expect(labels).toContain('Source code on GitHub (opens in a new tab)');
-    expect(root.querySelector('.rail-github').getAttribute('href')).toBe('https://github.com/heyputer/everything');
+    expect(root.querySelector('.rail-github').getAttribute('href')).toBe('https://github.com/JasonDoes25/everything');
   });
 
   it('lists tickets in a view with counts', async () => {
