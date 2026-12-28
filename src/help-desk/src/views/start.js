@@ -27,10 +27,12 @@ export function signInScreen(root, { onSignIn, setup = false }) {
   const passwordId = uid('account-password');
   const nameId = uid('account-name');
   const emailId = uid('account-email');
+  const setupKeyId = uid('setup-key');
   const username = h(`input#${usernameId}.input`, { required: true, minlength: 3, maxlength: 40, autocomplete: 'username', placeholder: 'Username' });
   const password = h(`input#${passwordId}.input`, { required: true, type: 'password', minlength: setup ? 12 : 1, autocomplete: setup ? 'new-password' : 'current-password', placeholder: setup ? 'At least 12 characters' : 'Password' });
   const name = h(`input#${nameId}.input`, { required: setup, maxlength: 80, autocomplete: 'name', placeholder: 'Full name' });
   const email = h(`input#${emailId}.input`, { required: setup, type: 'email', maxlength: 254, autocomplete: 'email', placeholder: 'Email address' });
+  const setupKey = h(`input#${setupKeyId}.input`, { required: setup, type: 'password', autocomplete: 'off', placeholder: 'One-time setup key from server configuration' });
   const err = h('p.field-error', { role: 'alert' });
   const submit = h('button.btn.btn-primary.btn-lg.btn-block', { type: 'submit' }, setup ? 'Create administrator account' : 'Sign in');
   const form = h('form.stack', {
@@ -40,7 +42,7 @@ export function signInScreen(root, { onSignIn, setup = false }) {
       submit.disabled = true;
       try {
         const details = { username: username.value.trim(), password: password.value };
-        if (setup) Object.assign(details, { name: name.value.trim(), email: email.value.trim() });
+        if (setup) Object.assign(details, { name: name.value.trim(), email: email.value.trim(), setupKey: setupKey.value });
         await onSignIn(details);
       } catch (error) {
         err.textContent = error?.message || (setup ? 'Could not create the administrator account.' : 'Sign in failed.');
@@ -50,6 +52,7 @@ export function signInScreen(root, { onSignIn, setup = false }) {
   },
   setup ? h('div.field', h('label.field-label', { for: nameId }, 'Full name'), name) : null,
   setup ? h('div.field', h('label.field-label', { for: emailId }, 'Email address'), email) : null,
+  setup ? h('div.field', h('label.field-label', { for: setupKeyId }, 'One-time setup key'), setupKey) : null,
   h('div.field', h('label.field-label', { for: usernameId }, 'Username'), username),
   h('div.field', h('label.field-label', { for: passwordId }, 'Password'), password),
   err, submit);
