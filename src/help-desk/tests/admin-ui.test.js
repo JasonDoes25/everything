@@ -114,8 +114,8 @@ describe('admin sections', () => {
     const el = document.createElement('div');
     document.body.append(el);
     renderTeam(el);
-    expect(el.textContent).toContain('This help desk runs only in your account');
-    expect(el.querySelector('.admin-head-actions .btn-primary').disabled).toBe(true);
+    expect(el.textContent).toContain('Local server is active');
+    expect(el.querySelector('.admin-head-actions .btn-primary').disabled).toBe(false);
     const rows = el.querySelectorAll('.members-table tbody tr');
     expect(rows).toHaveLength(2);
     expect(rows[0].textContent).toContain('Owner');
