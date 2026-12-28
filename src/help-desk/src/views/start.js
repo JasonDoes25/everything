@@ -14,10 +14,8 @@ function frame(root, ...content) {
     h('main.start', { id: 'main' },
       card,
       h('p.start-foot',
-        'Free and open source. ',
-        h('a', { href: REPO_URL, target: '_blank', rel: 'noopener' }, 'Source code'),
-        ' · Powered by ',
-        'Local installation')),
+        'Self-hosted local installation · ',
+        h('a', { href: REPO_URL, target: '_blank', rel: 'noopener' }, 'Source code'))),
   );
   return card;
 }
