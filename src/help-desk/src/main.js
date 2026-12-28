@@ -11,7 +11,7 @@ import { parse, go } from './ui/router.js';
 import { toast, toastError } from './ui/toast.js';
 import { h } from './ui/dom.js';
 import { app } from './app.js';
-import { sdk, isSignedIn, signIn, currentUser } from './client/puter.js';
+import { signIn, createFirstAdmin, currentUser } from './client/puter.js';
 import { serverApi, LOCAL } from './client/api.js';
 import { rememberDesk } from './client/userdoc.js';
 import { signInScreen, createDeskScreen, joinScreen, errorScreen, loadingScreen } from './views/start.js';
@@ -26,22 +26,6 @@ let portalAt = null;
 initTheme();
 installShortcuts();
 
-function waitForSdk(limit = 15000) {
-  if (sdk()) return Promise.resolve();
-  return new Promise((resolve, reject) => {
-    let waited = 0;
-    const t = setInterval(() => {
-      waited += 50;
-      if (sdk()) {
-        clearInterval(t);
-        resolve();
-      } else if (waited > limit) {
-        clearInterval(t);
-        reject(new Error('Puter could not be loaded. Check your connection and reload.'));
-      }
-    }, 50);
-  });
-}
 
 /** First visit only: a calm note that this is an early release. */
 function alphaNotice() {
@@ -73,33 +57,42 @@ async function start() {
   if (route.path[0] === 'help') {
     portalMode = true;
     portalAt = `${route.path[1]}/${route.path[2]}`;
-    // The app manifest installs the agent workspace (it starts at ./); a
-    // customer installing the help center would land on the agent sign-in.
     document.querySelector('link[rel="manifest"]')?.remove();
     const { mountPortal } = await import('./portal/portal.js');
-    // Customers who are not signed in never need Puter: when it cannot be
-    // loaded, show the help center after a moment rather than a blank page.
-    await waitForSdk(1500).catch(() => {});
     mountPortal(root, route);
     return;
   }
+
   loadingScreen(root, 'Starting');
   try {
-    await waitForSdk();
-  } catch (e) {
-    errorScreen(root, { title: 'Could not start', message: e.message });
-    return;
+    const statusResponse = await fetch('/api/auth/status', { cache: 'no-store' });
+    if (!statusResponse.ok) throw new Error('The local Help Desk server is not responding.');
+    const status = await statusResponse.json();
+    if (!status.initialized) {
+      signInScreen(root, {
+        setup: true,
+        onSignIn: async (details) => {
+          await createFirstAdmin(details);
+          await boot();
+        },
+      });
+      return;
+    }
+    let user = null;
+    try { user = await currentUser({ refresh: true }); } catch { user = null; }
+    if (!user) {
+      signInScreen(root, {
+        onSignIn: async (credentials) => {
+          await signIn(credentials);
+          await boot();
+        },
+      });
+      return;
+    }
+    await boot();
+  } catch (error) {
+    errorScreen(root, { title: 'Could not start', message: error?.message || 'Check the local server and reload.' });
   }
-  if (!isSignedIn()) {
-    signInScreen(root, {
-      onSignIn: async () => {
-        await signIn();
-        await boot();
-      },
-    });
-    return;
-  }
-  await boot();
 }
 
 async function boot() {
