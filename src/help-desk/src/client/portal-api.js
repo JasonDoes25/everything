@@ -8,7 +8,7 @@
  * Request links carry a secret key. Keys for requests sent from this device
  * are remembered in localStorage, per help desk.
  */
-import { sdk, isSignedIn } from './puter.js';
+import { isSignedIn } from './puter.js';
 
 export class PortalError extends Error {
   constructor(status, body) {
@@ -27,7 +27,7 @@ export class PortalError extends Error {
 }
 
 export function serverOrigin(server) {
-  return `https://${server}.puter.work`;
+  return server === 'local' ? location.origin : `https://${server}.puter.work`;
 }
 
 export class PortalApi {
@@ -52,8 +52,7 @@ export class PortalApi {
     }
     let res;
     try {
-      if (session && this.signedIn() && sdk()?.workers?.exec) res = await sdk().workers.exec(url, init);
-      else res = await (this.fetchImpl || fetch)(url, init);
+      res = await (this.fetchImpl || fetch)(url, { ...init, credentials: 'same-origin' });
     } catch {
       throw new PortalError(0, null);
     }
