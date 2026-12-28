@@ -942,7 +942,7 @@ export function mountPortal(root, route) {
   // When the SDK arrives after the first paint (slow networks), signed-in
   // state can change what "My requests" shows; the next visit picks it up.
   boot();
-  return { api, navigate: nav, sdk };
+  return { api, navigate: nav, sdk: () => undefined };
 }
 
 export { PortalError, go, onColor as readableOn };
