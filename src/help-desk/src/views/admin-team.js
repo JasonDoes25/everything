@@ -59,12 +59,40 @@ export function renderTeam(container) {
       const result = await request(LOCAL, 'GET', '/api/auth/users');
       const rows = (result.users || []).map((u) => h('li.invite',
         h('div.grow', h('strong', u.name), h('div.invite-meta', `@${u.username} · ${u.email} · ${u.role}`)),
-        h('span.state', u.active ? 'Active' : 'Disabled')));
+        h('span.state', u.active ? 'Active' : 'Disabled'),
+        u.id !== app.user?.id ? h('button.btn.btn-sm', { type: 'button', onclick: () => resetLocalPassword(u) }, 'Reset password') : null));
       const create = h('button.btn.btn-primary.btn-sm', { type: 'button', onclick: () => createLocalAccount() }, icon('user-plus', { size: 14 }), 'Create account');
       accountsEl.append(panel('Local accounts', 'Accounts are managed by the local Help Desk administrator. Create an account first, then invite that person to this help desk.', rows.length ? h('ul.invite-list', rows) : h('p.muted', 'No local accounts found.'), create));
     } catch (error) {
       accountsEl.append(panel('Local accounts', null, h('p.muted', error?.status === 403 ? 'Only the local system administrator can create or view accounts.' : error.message)));
     }
+  }
+
+  function resetLocalPassword(user) {
+    const passwordId = uid('reset-password');
+    const password = h(`input#${passwordId}.input`, { type: 'password', required: true, minlength: 12, placeholder: 'Temporary password (12+ characters)' });
+    const error = h('p.field-error', { role: 'alert' });
+    openDialog({
+      title: `Reset password for @${user.username}`,
+      description: 'This immediately signs the user out on their other devices. Give them the new temporary password securely.',
+      body: h('div.stack',
+        h('div.field', h('label.field-label', { for: passwordId }, 'New temporary password'), password),
+        error),
+      actions: [
+        { label: 'Cancel' },
+        { label: 'Reset password', primary: true, run: async () => {
+          try {
+            await request(LOCAL, 'POST', `/api/auth/users/${encodeURIComponent(user.id)}/password`, { body: { password: password.value } });
+            toast(`Password reset for @${user.username}.`, { kind: 'success' });
+            return true;
+          } catch (e) {
+            error.textContent = e?.message || 'Could not reset the password.';
+            return false;
+          }
+        }},
+      ],
+    });
+    password.focus();
   }
 
   function createLocalAccount() {
