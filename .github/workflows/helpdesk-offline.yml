@@ -12,6 +12,10 @@ on:
       - "src/help-desk/**"
       - ".github/workflows/helpdesk-offline.yml"
 
+concurrency:
+  group: helpdesk-offline-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   validate:
     runs-on: ubuntu-latest
