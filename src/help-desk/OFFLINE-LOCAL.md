@@ -23,6 +23,7 @@ docker compose up -d --build
 7. Create the first Help Desk.
 8. Open **Admin → Team**. The local administrator can create local accounts. Create an account for each teammate, then create an invitation link for that person.
 9. Teammates open the invitation link, sign in using their local account, and join the Help Desk.
+10. Users can change their password from their profile menu. The local administrator can reset another user's password from **Admin → Team → Local accounts**.
 
 To stop the application:
 
