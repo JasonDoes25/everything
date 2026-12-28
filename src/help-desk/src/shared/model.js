@@ -49,7 +49,7 @@ export const LIMITS = {
   comment: 64 * 1024,
   notes: 4000,
   articleBody: 120 * 1024,
-  attachment: 20 * 1024 * 1024,
+  attachment: 100 * 1024 * 1024,
   attachmentsPerComment: 10,
 };
 
