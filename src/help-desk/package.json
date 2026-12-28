@@ -1,21 +1,24 @@
 {
   "name": "help-desk",
   "version": "0.1.0",
-  "description": "Help Desk: shared inbox, tickets, customers, help center and reports, stored in your own Puter cloud.",
+  "description": "Self-hosted Help Desk with local accounts and PostgreSQL storage",
   "type": "module",
   "private": true,
   "license": "MIT",
   "scripts": {
-    "dev": "npm run build:worker && vite",
-    "build": "npm run check:licenses && npm run build:worker && vite build",
+    "dev": "vite",
+    "build": "npm run check:licenses && vite build",
     "build:worker": "vite build --config vite.worker.config.js",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check:licenses": "node tools/check-licenses.mjs"
+    "check:licenses": "node tools/check-licenses.mjs",
+    "server": "node src/server/local-server.js",
+    "start": "node src/server/local-server.js"
   },
   "dependencies": {
-    "lucide": "1.55.0"
+    "lucide": "1.55.0",
+    "pg": "^8.16.3"
   },
   "devDependencies": {
     "axe-core": "4.10.3",
