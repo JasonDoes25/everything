@@ -46,5 +46,7 @@ jobs:
           cache: npm
           cache-dependency-path: src/help-desk/package-lock.json
       - run: npm install
+      - run: node --check src/server/local-server.js
+      - run: node --check src/server/local-kv.js
       - run: npm run build
       - run: npm test
