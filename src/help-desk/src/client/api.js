@@ -1,6 +1,9 @@
 /**
- * HTTP client for the standalone local Help Desk server.
+ * HTTP client for the standalone local Help Desk server. The in-browser
+ * MemoryKV backend is used only by mock.html and unit tests.
  */
+import { sdk, currentUser } from './puter.js';
+
 export class ApiError extends Error {
   constructor(status, body) {
     super(body?.message || `Request failed (${status})`);
@@ -16,8 +19,47 @@ export function accessRevoked(e) {
 }
 
 export const LOCAL = 'local';
-export function serverUrl() {
-  return location.origin;
+export function serverUrl(server) {
+  return server === LOCAL ? location.origin : `https://${server}.puter.work`;
+}
+
+let localBackend = null;
+async function local() {
+  if (!localBackend) {
+    const { createBackend } = await import('../server/backend.js');
+    const p = sdk();
+    localBackend = createBackend({
+      kv: p.kv,
+      fs: p.fs,
+      email: null,
+      ownerUuid: async () => (await currentUser()).uuid,
+      log: (e) => console.error(e),
+    });
+  }
+  return localBackend;
+}
+
+export function resetLocalBackend() {
+  localBackend = null;
+}
+
+async function callLocal(method, path, { body = null, raw = null, headers = {} } = {}) {
+  const [pathname, queryString] = path.split('?');
+  const res = await (await local()).handle({
+    method,
+    path: pathname,
+    query: Object.fromEntries(new URLSearchParams(queryString || '')),
+    body: body === null ? null : structuredClone(body),
+    raw,
+    headers,
+    who: async () => {
+      const user = await currentUser();
+      return user ? { uuid: user.uuid, username: user.username } : null;
+    },
+  });
+  if (res.response) return res.response;
+  if (res.status >= 400) throw new ApiError(res.status, res.body);
+  return res.body;
 }
 
 async function parse(response) {
@@ -28,11 +70,18 @@ async function parse(response) {
 }
 
 export async function request(server, method, path, {
-  body = null, raw = null, headers = {}, signal, asResponse = false, retries = 0,
+  body = null, raw = null, headers = {}, signal, asResponse = false,
 } = {}) {
   if (server !== LOCAL) {
     throw new ApiError(400, { error: 'local_only', message: 'This offline build can connect only to its local Help Desk server.' });
   }
+
+  // The mock is loaded explicitly by mock.html and is never included in index.html.
+  if (sdk()?.kv) {
+    const result = await callLocal(method, path, { body, raw, headers });
+    return result;
+  }
+
   const init = { method, credentials: 'same-origin', headers: { ...headers }, signal, cache: 'no-store' };
   if (raw) init.body = raw;
   else if (body !== null) {
@@ -73,8 +122,8 @@ export class DeskApi {
 }
 
 export const serverApi = {
-  createDesk: (_server, body) => request(LOCAL, 'POST', '/api/desks', { body }),
-  join: (_server, desk, body) => request(LOCAL, 'POST', `/api/join/${desk}`, { body }),
-  invite: (_server, desk, code) => request(LOCAL, 'GET', `/api/invite/${desk}/${encodeURIComponent(code)}`),
-  health: () => request(LOCAL, 'GET', '/health'),
+  createDesk: (server, body) => request(server, 'POST', '/api/desks', { body }),
+  join: (server, desk, body) => request(server, 'POST', `/api/join/${desk}`, { body }),
+  invite: (server, desk, code) => request(server, 'GET', `/api/invite/${desk}/${encodeURIComponent(code)}`),
+  health: (server) => request(server, 'GET', '/health'),
 };
