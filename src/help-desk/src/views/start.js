@@ -17,34 +17,50 @@ function frame(root, ...content) {
         'Free and open source. ',
         h('a', { href: REPO_URL, target: '_blank', rel: 'noopener' }, 'Source code'),
         ' · Powered by ',
-        h('a', { href: 'https://developer.puter.com', target: '_blank', rel: 'noopener' }, 'Puter'))),
+        'Local installation')),
   );
   return card;
 }
 
-export function signInScreen(root, { onSignIn }) {
-  const btn = h('button.btn.btn-primary.btn-lg.btn-block', {
-    type: 'button',
-    onclick: async () => {
-      btn.disabled = true;
+export function signInScreen(root, { onSignIn, setup = false }) {
+  const usernameId = uid('account-username');
+  const passwordId = uid('account-password');
+  const nameId = uid('account-name');
+  const emailId = uid('account-email');
+  const username = h(`input#${usernameId}.input`, { required: true, minlength: 3, maxlength: 40, autocomplete: 'username', placeholder: 'Username' });
+  const password = h(`input#${passwordId}.input`, { required: true, type: 'password', minlength: setup ? 12 : 1, autocomplete: setup ? 'new-password' : 'current-password', placeholder: setup ? 'At least 12 characters' : 'Password' });
+  const name = h(`input#${nameId}.input`, { required: setup, maxlength: 80, autocomplete: 'name', placeholder: 'Full name' });
+  const email = h(`input#${emailId}.input`, { required: setup, type: 'email', maxlength: 254, autocomplete: 'email', placeholder: 'Email address' });
+  const err = h('p.field-error', { role: 'alert' });
+  const submit = h('button.btn.btn-primary.btn-lg.btn-block', { type: 'submit' }, setup ? 'Create administrator account' : 'Sign in');
+  const form = h('form.stack', {
+    onsubmit: async (event) => {
+      event.preventDefault();
+      err.textContent = '';
+      submit.disabled = true;
       try {
-        await onSignIn();
-      } catch (e) {
-        toastError(e, 'Sign in did not finish. Try again.');
-      } finally {
-        btn.disabled = false;
+        const details = { username: username.value.trim(), password: password.value };
+        if (setup) Object.assign(details, { name: name.value.trim(), email: email.value.trim() });
+        await onSignIn(details);
+      } catch (error) {
+        err.textContent = error?.message || (setup ? 'Could not create the administrator account.' : 'Sign in failed.');
+        submit.disabled = false;
       }
     },
-  }, 'Sign in');
+  },
+  setup ? h('div.field', h('label.field-label', { for: nameId }, 'Full name'), name) : null,
+  setup ? h('div.field', h('label.field-label', { for: emailId }, 'Email address'), email) : null,
+  h('div.field', h('label.field-label', { for: usernameId }, 'Username'), username),
+  h('div.field', h('label.field-label', { for: passwordId }, 'Password'), password),
+  err, submit);
   frame(root,
     h('h1', 'Help Desk'),
-    h('p.start-lead', 'Answer customer requests as a team, with a shared inbox, a help center and reports. Your data stays in your own Puter account.'),
-    h('ul.start-points',
-      h('li', icon('inbox', { size: 16 }), 'Tickets with public replies and internal notes'),
-      h('li', icon('book-open', { size: 16 }), 'A help center where customers find answers'),
-      h('li', icon('chart-column', { size: 16 }), 'Views, macros, automations and reports')),
-    btn);
-  btn.focus();
+    h('p.start-lead', setup
+      ? 'Create the first administrator account for this local Help Desk installation.'
+      : 'Sign in with your local Help Desk account. No external account is required.'),
+    setup ? h('p.start-note', icon('shield-check', { size: 14 }), 'This one-time setup creates the administrator account.') : null,
+    form);
+  (setup ? name : username).focus();
 }
 
 export function createDeskScreen(root, { user, onCreate, onCancel = null }) {
