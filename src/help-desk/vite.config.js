@@ -1,9 +1,7 @@
 import { defineConfig } from 'vite';
-import puterLocalhost from '../../dev/puter-localhost.mjs';
 
 export default defineConfig({
   base: './',
-  plugins: [puterLocalhost('help-desk')],
   build: {
     target: 'es2022',
     cssTarget: 'safari15',
@@ -12,7 +10,9 @@ export default defineConfig({
     },
   },
   server: {
+    host: '0.0.0.0',
     port: 5291,
+    proxy: { '/api': 'http://127.0.0.1:3000' },
   },
   test: {
     environment: 'jsdom',
