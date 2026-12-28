@@ -5,11 +5,12 @@ import { promisify } from 'node:util';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Pool } from 'pg';
+import pg from 'pg';
 import { createBackend } from './backend.js';
 import { PostgresKV } from './local-kv.js';
 import { randomId } from '../shared/ids.js';
 
+const { Pool } = pg;
 const scrypt = promisify(scryptCallback);
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP_ROOT = path.resolve(HERE, '../..');
