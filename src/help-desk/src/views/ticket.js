@@ -163,7 +163,7 @@ export function mount(main, { id }) {
   async function upload(files) {
     for (const file of files) {
       if (file.size > LIMITS.attachment) {
-        toastError({ message: `${file.name} is larger than 20 MB` });
+        toastError({ message: `${file.name} is larger than 100 MB` });
         continue;
       }
       if (attachments.length >= LIMITS.attachmentsPerComment) {
