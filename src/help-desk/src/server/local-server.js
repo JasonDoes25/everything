@@ -248,6 +248,22 @@ async function authRoute(req, res, url) {
     if (token) await pool.query('DELETE FROM helpdesk_sessions WHERE token_hash=$1', [hashToken(token)]);
     return json(res, 200, { ok: true }, { 'Set-Cookie': sessionCookie('', 0) });
   }
+  const resetPasswordMatch = url.pathname.match(/^\/api\/auth\/users\/([a-z0-9]+)\/password$/);
+  if (resetPasswordMatch && req.method === 'POST') {
+    const admin = await getSession(req);
+    if (!admin || admin.role !== 'admin') return json(res, 403, { error: 'forbidden', message: 'Administrator access is required.' });
+    const bytes = await readRequest(req, JSON_LIMIT);
+    if (!bytes) return json(res, 413, { error: 'too_large', message: 'Request is too large' });
+    const body = JSON.parse(bytes.toString('utf8') || '{}');
+    const password = String(body.password || '');
+    if (password.length < 12) return json(res, 400, { error: 'invalid', message: 'The temporary password must contain at least 12 characters.' });
+    const userId = resetPasswordMatch[1];
+    const creds = await derivePassword(password);
+    const result = await pool.query('UPDATE helpdesk_users SET password_salt=$2,password_hash=$3 WHERE id=$1', [userId, creds.salt, creds.hash]);
+    if (!result.rowCount) return json(res, 404, { error: 'not_found', message: 'That local account does not exist.' });
+    await pool.query('DELETE FROM helpdesk_sessions WHERE user_id=$1', [userId]);
+    return json(res, 200, { ok: true });
+  }
   if (url.pathname === '/api/auth/users' && req.method === 'GET') {
     const user = await getSession(req);
     if (!user || user.role !== 'admin') return json(res, 403, { error: 'forbidden', message: 'Administrator access is required.' });
