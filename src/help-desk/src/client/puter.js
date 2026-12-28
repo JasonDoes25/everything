@@ -5,7 +5,8 @@ let userPromise = null;
 let signedInUser = null;
 
 async function authRequest(path, body = null, method = 'GET') {
-  const response = await fetch(path, {
+  const target = new URL(path, globalThis.location?.origin || 'http://localhost').toString();
+  const response = await fetch(target, {
     method,
     credentials: 'same-origin',
     headers: body === null ? {} : { 'Content-Type': 'application/json' },
