@@ -1,0 +1,30 @@
+name: Help Desk offline build
+
+on:
+  push:
+    branches:
+      - offline-local-auth
+    paths:
+      - "src/help-desk/**"
+      - ".github/workflows/helpdesk-offline.yml"
+  pull_request:
+    paths:
+      - "src/help-desk/**"
+      - ".github/workflows/helpdesk-offline.yml"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/help-desk
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: src/help-desk/package-lock.json
+      - run: npm install
+      - run: npm run build
+      - run: npm test
