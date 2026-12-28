@@ -207,6 +207,22 @@ async function authRoute(req, res, url) {
     const token = await createSession(user);
     return json(res, 200, { user: publicUser(user) }, { 'Set-Cookie': sessionCookie(token) });
   }
+  if (req.method === 'POST' && url.pathname === '/api/auth/password') {
+    const user = await getSession(req);
+    if (!user) return json(res, 401, { error: 'unauthorized', message: 'Sign in to change your password.' });
+    const bytes = await readRequest(req, JSON_LIMIT);
+    if (!bytes) return json(res, 413, { error: 'too_large', message: 'Request is too large' });
+    const body = JSON.parse(bytes.toString('utf8') || '{}');
+    const currentPassword = String(body.currentPassword || '');
+    const newPassword = String(body.newPassword || '');
+    if (newPassword.length < 12) return json(res, 400, { error: 'invalid', message: 'The new password must contain at least 12 characters.' });
+    if (!(await verifyPassword(currentPassword, user.password_salt, user.password_hash))) {
+      return json(res, 401, { error: 'invalid_password', message: 'The current password is incorrect.' });
+    }
+    const creds = await derivePassword(newPassword);
+    await pool.query('UPDATE helpdesk_users SET password_salt=$2,password_hash=$3 WHERE id=$1', [user.id, creds.salt, creds.hash]);
+    return json(res, 200, { ok: true });
+  }
   if (req.method === 'POST' && url.pathname === '/api/auth/logout') {
     const token = cookieValue(req.headers.cookie, SESSION_COOKIE);
     if (token) await pool.query('DELETE FROM helpdesk_sessions WHERE token_hash=$1', [hashToken(token)]);
