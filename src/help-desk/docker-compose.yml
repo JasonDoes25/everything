@@ -5,7 +5,7 @@ services:
     environment:
       POSTGRES_DB: helpdesk
       POSTGRES_USER: helpdesk
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-this-password}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     volumes:
       - helpdesk-postgres:/var/lib/postgresql/data
     healthcheck:
@@ -24,7 +24,8 @@ services:
       PORT: 3000
       HOST: 0.0.0.0
       DATA_DIR: /app/data
-      DATABASE_URL: postgres://helpdesk:${POSTGRES_PASSWORD:-change-this-password}@helpdesk-db:5432/helpdesk
+      DATABASE_URL: postgres://helpdesk:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@helpdesk-db:5432/helpdesk
+      SETUP_KEY: ${SETUP_KEY:?Set SETUP_KEY in .env}
     ports:
       - "${HELPDESK_PORT:-3000}:3000"
     volumes:
