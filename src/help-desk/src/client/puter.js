@@ -35,6 +35,10 @@ export function canSignOut() {
   return true;
 }
 
+export function cachedUser() {
+  return signedInUser;
+}
+
 export function isSignedIn() {
   return !!signedInUser;
 }
