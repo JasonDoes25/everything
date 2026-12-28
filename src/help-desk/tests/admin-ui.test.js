@@ -139,7 +139,7 @@ describe('admin sections', () => {
     const el = document.createElement('div');
     document.body.append(el);
     renderHelpCenter(el);
-    expect(el.textContent).toContain('Hosted on this local server');
+    expect(el.textContent).toContain('Local help center address');
     await noAxeViolations(el);
   });
 
