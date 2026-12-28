@@ -69,7 +69,7 @@ export function createDeskScreen(root, { user, onCreate, onCancel = null }) {
   const agentId = uid('agent-name');
   const err = h('p.field-error', { role: 'alert' });
   const name = h(`input#${nameId}.input`, { required: true, maxlength: 80, placeholder: 'Acme Support', autocomplete: 'organization' });
-  const agent = h(`input#${agentId}.input`, { required: true, maxlength: 80, value: user?.username || '', autocomplete: 'name' });
+  const agent = h(`input#${agentId}.input`, { required: true, maxlength: 80, value: user?.name || user?.username || '', autocomplete: 'name' });
   const submit = h('button.btn.btn-primary.btn-lg.btn-block', { type: 'submit' }, 'Create help desk');
   const form = h('form.stack', {
     onsubmit: async (e) => {
@@ -83,7 +83,7 @@ export function createDeskScreen(root, { user, onCreate, onCancel = null }) {
       submit.disabled = true;
       submit.textContent = 'Creating';
       try {
-        await onCreate({ name: name.value.trim(), agentName: agent.value.trim() || user?.username || 'Owner' });
+        await onCreate({ name: name.value.trim(), agentName: agent.value.trim() || user?.name || user?.username || 'Owner' });
       } catch (e2) {
         err.textContent = e2?.message || 'Could not create the help desk';
         submit.disabled = false;
