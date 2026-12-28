@@ -63,21 +63,14 @@ describe('request form', () => {
 });
 
 describe('sign-in required', () => {
-  it('offers to sign in instead of a form that cannot be sent', async () => {
+  it('links visitors to the local account sign-in screen', async () => {
     const info = baseInfo();
     info.portal.signInRequired = true;
-    let signedIn = false;
-    window.puter = { auth: { isSignedIn: () => signedIn, signIn: async () => { signedIn = true; }, getUser: async () => ({ uuid: 'u1', username: 'ann', email: 'ann@x.io' }) } };
-    try {
-      await mount('#/help/hd-a/desk111/new', null, info);
-      expect(root.querySelector('form')).toBeNull();
-      const btn = [...root.querySelectorAll('button')].find((b) => b.textContent === 'Sign in with Puter');
-      btn.click();
-      await tick(30);
-      expect(root.querySelector('form.hc-form')).toBeTruthy();
-    } finally {
-      delete window.puter;
-    }
+    await mount('#/help/hd-a/desk111/new', null, info);
+    expect(root.querySelector('form.hc-form')).toBeNull();
+    const link = root.querySelector('a.btn-primary');
+    expect(link?.textContent).toBe('Open local sign-in');
+    expect(link?.getAttribute('href')).toBe('/#/home');
   });
 });
 
