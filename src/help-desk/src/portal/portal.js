@@ -461,7 +461,9 @@ export function mountPortal(root, route) {
     // The server refuses requests from visitors who are not signed in when
     // the desk asks for it, so offer the sign-in instead of a form that
     // cannot be sent.
-    if (info.portal?.signInRequired && !isSignedIn()) {
+    let localUser = null;
+    try { localUser = await currentUser({ refresh: true }); } catch { localUser = null; }
+    if (info.portal?.signInRequired && !localUser) {
       const btn = h('a.btn.btn-primary.btn-lg', { href: '/#/home' }, 'Open local sign-in');
       out.append(h('div.hc-container.hc-narrow.hc-page',
         crumbs([{ label: 'Help center', href: link() }, { label: 'Submit a request' }]),
@@ -473,7 +475,7 @@ export function mountPortal(root, route) {
     }
     const me = readJson(ME_KEY, {});
     let user = null;
-    try { user = await currentUser({ refresh: true }); } catch { user = null; }
+    user = localUser;
     const ids = { name: uid('n'), email: uid('e'), subject: uid('s'), desc: uid('d') };
     const errs = {};
     const errEl = (k) => (errs[k] = h('p.field-error', { id: `${ids[k] || k}-err`, role: 'alert' }));
