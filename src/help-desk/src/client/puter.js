@@ -67,7 +67,7 @@ export async function createFirstAdmin(details) {
 
 export async function signOut() {
   try {
-    await authRequest('/api/auth/logout', {}, 'POST');
+    await authRequest('/api/auth/logout', null, 'POST');
   } finally {
     signedInUser = null;
     userPromise = null;
