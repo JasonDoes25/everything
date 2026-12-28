@@ -18,6 +18,7 @@ const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || '0.0.0.0';
 const SESSION_DAYS = 7;
 const SESSION_COOKIE = 'hd_session';
+const SETUP_KEY = process.env.SETUP_KEY || randomBytes(24).toString('hex');
 const JSON_LIMIT = 2 * 1024 * 1024;
 const FILE_LIMIT = 105 * 1024 * 1024;
 
@@ -120,7 +121,7 @@ async function initDatabase() {
 }
 
 function localFilePath(relative) {
-  const normalized = String(relative || '').replaceAll('\\\\', '/');
+  const normalized = String(relative || '').replaceAll('\\', '/').replace(/^[/]+/, '');
   const target = path.resolve(DATA_ROOT, normalized);
   if (target !== DATA_ROOT && !target.startsWith(DATA_ROOT + path.sep)) throw new Error('Invalid storage path');
   return target;
@@ -155,6 +156,11 @@ async function authRoute(req, res, url) {
     const bytes = await readRequest(req, JSON_LIMIT);
     if (!bytes) return json(res, 413, { error: 'too_large', message: 'Request is too large' });
     const body = JSON.parse(bytes.toString('utf8') || '{}');
+    const suppliedKey = Buffer.from(String(body.setupKey || ''));
+    const expectedKey = Buffer.from(SETUP_KEY);
+    if (suppliedKey.length !== expectedKey.length || !timingSafeEqual(suppliedKey, expectedKey)) {
+      return json(res, 403, { error: 'invalid_setup_key', message: 'The initial setup key is incorrect. Check the server configuration or startup log.' });
+    }
     const username = String(body.username || '').trim().toLowerCase();
     const name = String(body.name || '').trim();
     const email = String(body.email || '').trim().toLowerCase();
@@ -165,6 +171,7 @@ async function authRoute(req, res, url) {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
+      await client.query('SELECT pg_advisory_xact_lock(987654321)');
       const count = await client.query('SELECT COUNT(*)::int AS count FROM helpdesk_users');
       if (count.rows[0].count) {
         await client.query('ROLLBACK');
@@ -320,7 +327,10 @@ async function handle(req, res) {
 
 await initDatabase();
 const server = http.createServer((req, res) => { handle(req, res).catch((error) => { console.error(error); if (!res.headersSent) json(res, 500, { error: 'server_error', message: 'Unexpected server error.' }); }); });
-server.listen(PORT, HOST, () => console.log(`Help Desk listening on http://${HOST}:${PORT}`));
+server.listen(PORT, HOST, () => {
+  console.log(`Help Desk listening on http://${HOST}:${PORT}`);
+  if (!process.env.SETUP_KEY) console.log(`Initial administrator setup key: ${SETUP_KEY}`);
+});
 
 async function shutdown() {
   server.close();
